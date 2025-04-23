@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.7.2)
-project(ghcfilesystem VERSION 1.5.16
+project(ghc_filesystem VERSION 1.5.16
     HOMEPAGE_URL "https://github.com/gulrak/filesystem"
     LANGUAGES CXX
 )
