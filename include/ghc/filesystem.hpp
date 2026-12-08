@@ -4447,12 +4447,9 @@ GHC_INLINE uintmax_t file_size(const path& p, std::error_code& ec) noexcept
 {
     ec.clear();
 #ifdef GHC_OS_WINDOWS
-    WIN32_FILE_ATTRIBUTE_DATA attr;
-    if (!GetFileAttributesExW(GHC_NATIVEWP(p), GetFileExInfoStandard, &attr)) {
-        ec = detail::make_system_error();
-        return static_cast<uintmax_t>(-1);
-    }
-    return static_cast<uintmax_t>(attr.nFileSizeHigh) << (sizeof(attr.nFileSizeHigh) * 8) | attr.nFileSizeLow;
+    uintmax_t result = static_cast<uintmax_t>(-1);
+    detail::status_ex(p, ec, nullptr, &result);
+    return ec ? static_cast<uintmax_t>(-1) : result;
 #else
     struct ::stat fileStat;
     if (::stat(p.c_str(), &fileStat) == -1) {

@@ -1496,6 +1496,8 @@ TEST_CASE("fs.dir.entry - symlink status cache", "[filesystem][directory_entry][
         CHECK(!ec);
         CHECK(entry.status(ec).type() == fs::file_type::regular);
         CHECK(!ec);
+        CHECK(entry.file_size() == fs::file_size(file));
+        CHECK(fs::file_size(link) == fs::file_size(file));
 
         REQUIRE_NOTHROW(fs::create_symlink(missing, dangling));
         entry.assign(dangling, ec);
