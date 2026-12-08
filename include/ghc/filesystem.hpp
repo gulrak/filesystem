@@ -2384,7 +2384,6 @@ GHC_INLINE file_status status_ex(const path& p, std::error_code& ec, file_status
 {
     ec.clear();
 #ifdef GHC_OS_WINDOWS
-    // 2026-10-03：查询新路径前使旧链接缓存失效，避免错误沿用先前条目的类型。
     if (sls) {
         *sls = file_status();
     }
@@ -2403,7 +2402,11 @@ GHC_INLINE file_status status_ex(const path& p, std::error_code& ec, file_status
             file_status result;
             if (!ec && !target.empty()) {
                 if (sls) {
-                    *sls = status_from_INFO(p, &attr, ec);
+                    file_status link_status = status_from_INFO(p, &attr, ec);
+                    if (ec) {
+                        return file_status(file_type::none);
+                    }
+                    *sls = link_status;
                 }
                 return detail::status_ex(target, ec, nullptr, sz, nhl, lwt, recurse_count + 1);
             }
@@ -2419,9 +2422,11 @@ GHC_INLINE file_status status_ex(const path& p, std::error_code& ec, file_status
     if (nhl) {
         *nhl = 0;
     }
-    // 2026-10-03：非符号链接的两个状态相同，刷新缓存供目录条目复用。
     file_status result = detail::status_from_INFO(p, &attr, ec, sz, lwt);
-    if (sls && !ec) {
+    if (ec) {
+        return file_status(file_type::none);
+    }
+    if (sls) {
         *sls = result;
     }
     return result;
@@ -2467,6 +2472,9 @@ GHC_INLINE file_status status_ex(const path& p, std::error_code& ec, file_status
     }
     else {
         ec = detail::make_system_error();
+        if (sls) {
+            *sls = file_status();
+        }
         if (detail::is_not_found_error(ec)) {
             return file_status(file_type::not_found, perms::unknown);
         }
@@ -5360,9 +5368,16 @@ GHC_INLINE void directory_entry::refresh()
 
 GHC_INLINE void directory_entry::refresh(std::error_code& ec) noexcept
 {
+    _file_size = static_cast<uintmax_t>(-1);
+    _last_write_time = (file_time_type::min)();
 #ifdef GHC_OS_WINDOWS
     _status = detail::status_ex(_path, ec, &_symlink_status, &_file_size, nullptr, &_last_write_time);
+    if (ec) {
+        _file_size = static_cast<uintmax_t>(-1);
+        _last_write_time = (file_time_type::min)();
+    }
 #else
+    _hard_link_count = static_cast<uintmax_t>(-1);
     _status = detail::status_ex(_path, ec, &_symlink_status, &_file_size, &_hard_link_count, &_last_write_time);
 #endif
 }

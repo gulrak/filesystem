@@ -1445,7 +1445,71 @@ TEST_CASE("fs.dir.entry - class directory_entry", "[filesystem][directory_entry]
     }
 }
 
-// 2026-10-03：目录迭代器缓存的条目在刷新或改路径后必须返回当前文件类型。
+TEST_CASE("fs.dir.entry - symlink status cache", "[filesystem][directory_entry][fs.dir.entry]")
+{
+    TemporaryDirectory t;
+    const fs::path dir = t.path() / "dir";
+    const fs::path file = t.path() / "file";
+    const fs::path missing = t.path() / "missing";
+    REQUIRE(fs::create_directory(dir));
+
+    auto iter = fs::directory_iterator(t.path());
+    REQUIRE(iter != fs::directory_iterator());
+    fs::directory_entry entry = *iter;
+    REQUIRE(entry.symlink_status().type() == fs::file_type::directory);
+
+    generateFile(file);
+    std::error_code ec = std::make_error_code(std::errc::invalid_argument);
+    entry.assign(file, ec);
+    CHECK(!ec);
+    CHECK(entry.symlink_status(ec).type() == fs::file_type::regular);
+    CHECK(!ec);
+    CHECK(entry.symlink_status().type() == fs::file_type::regular);
+
+    CHECK_NOTHROW(entry.assign(dir));
+    CHECK(entry.symlink_status().type() == fs::file_type::directory);
+
+    ec = std::make_error_code(std::errc::invalid_argument);
+    entry.assign(missing, ec);
+    CHECK(ec);
+    CHECK(entry.symlink_status(ec).type() == fs::file_type::not_found);
+    CHECK(ec);
+    CHECK(entry.file_size(ec) == static_cast<uintmax_t>(-1));
+    CHECK(ec);
+    CHECK(entry.last_write_time(ec) == (fs::file_time_type::min)());
+    CHECK(ec);
+    CHECK(entry.hard_link_count(ec) == static_cast<uintmax_t>(-1));
+    CHECK(ec);
+#ifndef USE_STD_FS
+    CHECK_THROWS_AS(entry.assign(missing), fs::filesystem_error);
+#endif
+    CHECK_NOTHROW(entry.assign(file));
+    CHECK(entry.symlink_status().type() == fs::file_type::regular);
+
+    if (is_symlink_creation_supported()) {
+        const fs::path link = t.path() / "link";
+        const fs::path dangling = t.path() / "dangling";
+        REQUIRE_NOTHROW(fs::create_symlink(file, link));
+        entry.assign(link, ec);
+        CHECK(!ec);
+        CHECK(entry.symlink_status(ec).type() == fs::file_type::symlink);
+        CHECK(!ec);
+        CHECK(entry.status(ec).type() == fs::file_type::regular);
+        CHECK(!ec);
+
+        REQUIRE_NOTHROW(fs::create_symlink(missing, dangling));
+        entry.assign(dangling, ec);
+        CHECK(entry.symlink_status(ec).type() == fs::file_type::symlink);
+        CHECK(!ec);
+        CHECK(entry.status(ec).type() == fs::file_type::not_found);
+        CHECK(ec);
+        CHECK(entry.file_size(ec) == static_cast<uintmax_t>(-1));
+        CHECK(ec);
+        CHECK_NOTHROW(entry.assign(file));
+        CHECK(entry.symlink_status().type() == fs::file_type::regular);
+    }
+}
+
 TEST_CASE("fs.dir.entry - update cached symlink status", "[filesystem][directory_entry][fs.dir.entry]")
 {
     TemporaryDirectory t;
@@ -1483,7 +1547,6 @@ TEST_CASE("fs.dir.entry - update cached symlink status", "[filesystem][directory
     CHECK(entry.symlink_status().permissions() == fs::symlink_status(entry.path()).permissions());
 }
 
-// 2026-10-03：复用符号链接条目时保留链接分类，并让后续不存在的路径正常报错。
 TEST_CASE("fs.dir.entry - update cached symlink and errors", "[filesystem][directory_entry][fs.dir.entry]")
 {
     if (is_symlink_creation_supported()) {
