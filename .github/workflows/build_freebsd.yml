@@ -21,7 +21,7 @@ jobs:
             set -e
             set -u
             set -x
-            # Same as .cirrus.yml did: the suite must not run as root, or the
+            # The suite must not run as root, or the
             # permission tests never see the errors they check for.
             pw groupadd testgrp
             pw useradd testuser -g testgrp -w none -m

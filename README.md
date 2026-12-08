@@ -2,10 +2,8 @@
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 [![CMake Build Matrix](https://github.com/gulrak/filesystem/actions/workflows/build_cmake.yml/badge.svg?branch=master)](https://github.com/gulrak/filesystem/actions/workflows/build_cmake.yml)
 [![Build Status](https://ci.appveyor.com/api/projects/status/t07wp3k2cddo0hpo/branch/master?svg=true)](https://ci.appveyor.com/project/gulrak/filesystem)
-[![Build Status](https://api.cirrus-ci.com/github/gulrak/filesystem.svg?branch=master)](https://cirrus-ci.com/github/gulrak/filesystem)
 [![Coverage Status](https://coveralls.io/repos/github/gulrak/filesystem/badge.svg?branch=master)](https://coveralls.io/github/gulrak/filesystem?branch=master)
 [![Latest Release Tag](https://img.shields.io/github/tag/gulrak/filesystem.svg)](https://github.com/gulrak/filesystem/tree/v1.5.16)
-<!-- [![Build Status](https://cloud.drone.io/api/badges/gulrak/filesystem/status.svg?ref=refs/heads/master)](https://cloud.drone.io/gulrak/filesystem) -->
 
 
 <!-- TOC -->
@@ -44,7 +42,7 @@ based on the C++17 and C++20 specifications, but implemented for C++11, C++14,
 C++17, and C++20. It closely follows the C++17 standard with a few documented
 exceptions.
 
-Automated CI currently covers macOS, Windows, Ubuntu, Rocky Linux, and FreeBSD,
+Automated CI currently covers macOS, Windows, Ubuntu, and FreeBSD,
 including both current and legacy compiler toolchains. The library has also
 been reported to work on Android, iOS, Emscripten, QNX, GNU/Hurd, Haiku,
 Solaris, and other Unix-like systems, but those platforms are not continuously
@@ -93,7 +91,7 @@ to do with Haskell**, sorry for the name clash).
 ## Platforms
 
 `ghc::filesystem` is developed on macOS and continuously tested using GitHub
-Actions, AppVeyor, and Cirrus CI. The current automated matrix includes:
+Actions and AppVeyor. The current automated matrix includes:
 
 * macOS 15 and 26 on Apple Silicon with AppleClang
 * Windows with Visual Studio 2015, 2017, 2019, and 2022 toolchains, including
@@ -101,7 +99,6 @@ Actions, AppVeyor, and Cirrus CI. The current automated matrix includes:
 * Windows MSYS2 with MinGW64 GCC, UCRT64 GCC, and Clang64
 * Ubuntu 22.04 and 24.04 with GCC 11-13 and Clang 15/18
 * Legacy Docker builds with GCC 5-8 and Clang 6-9
-* Rocky Linux 8 and 9
 * FreeBSD 14
 
 Modern CI jobs exercise C++11, C++17, and C++20 where supported. Platforms not
