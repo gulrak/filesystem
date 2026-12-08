@@ -75,9 +75,8 @@ jobs:
             cc: cl
             cxx: cl
 
-          # FIXED: Replace macos-13 with macos-14 (Apple Silicon)
-          - name: "macOS 14 AppleClang (ARM)"
-            os: macos-14
+          - name: "macOS 26 AppleClang (ARM)"
+            os: macos-26
             build_type: Release
             packages: ninja
             generator: Ninja

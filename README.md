@@ -95,7 +95,7 @@ to do with Haskell**, sorry for the name clash).
 `ghc::filesystem` is developed on macOS and continuously tested using GitHub
 Actions, AppVeyor, and Cirrus CI. The current automated matrix includes:
 
-* macOS 14 and 15 on Apple Silicon with AppleClang
+* macOS 15 and 26 on Apple Silicon with AppleClang
 * Windows with Visual Studio 2015, 2017, 2019, and 2022 toolchains, including
   the MSVC v142 toolset
 * Windows MSYS2 with MinGW64 GCC, UCRT64 GCC, and Clang64
