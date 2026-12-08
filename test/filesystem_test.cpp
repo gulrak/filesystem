@@ -1445,6 +1445,149 @@ TEST_CASE("fs.dir.entry - class directory_entry", "[filesystem][directory_entry]
     }
 }
 
+TEST_CASE("fs.dir.entry - symlink status cache", "[filesystem][directory_entry][fs.dir.entry]")
+{
+    TemporaryDirectory t;
+    const fs::path dir = t.path() / "dir";
+    const fs::path file = t.path() / "file";
+    const fs::path missing = t.path() / "missing";
+    REQUIRE(fs::create_directory(dir));
+
+    auto iter = fs::directory_iterator(t.path());
+    REQUIRE(iter != fs::directory_iterator());
+    fs::directory_entry entry = *iter;
+    REQUIRE(entry.symlink_status().type() == fs::file_type::directory);
+
+    generateFile(file);
+    std::error_code ec = std::make_error_code(std::errc::invalid_argument);
+    entry.assign(file, ec);
+    CHECK(!ec);
+    CHECK(entry.symlink_status(ec).type() == fs::file_type::regular);
+    CHECK(!ec);
+    CHECK(entry.symlink_status().type() == fs::file_type::regular);
+
+    CHECK_NOTHROW(entry.assign(dir));
+    CHECK(entry.symlink_status().type() == fs::file_type::directory);
+
+    ec = std::make_error_code(std::errc::invalid_argument);
+    entry.assign(missing, ec);
+    CHECK(ec);
+    CHECK(entry.symlink_status(ec).type() == fs::file_type::not_found);
+    CHECK(ec);
+    CHECK(entry.file_size(ec) == static_cast<uintmax_t>(-1));
+    CHECK(ec);
+    CHECK(entry.last_write_time(ec) == (fs::file_time_type::min)());
+    CHECK(ec);
+    CHECK(entry.hard_link_count(ec) == static_cast<uintmax_t>(-1));
+    CHECK(ec);
+#ifndef USE_STD_FS
+    CHECK_THROWS_AS(entry.assign(missing), fs::filesystem_error);
+#endif
+    CHECK_NOTHROW(entry.assign(file));
+    CHECK(entry.symlink_status().type() == fs::file_type::regular);
+
+    if (is_symlink_creation_supported()) {
+        const fs::path link = t.path() / "link";
+        const fs::path dangling = t.path() / "dangling";
+        REQUIRE_NOTHROW(fs::create_symlink(file, link));
+        entry.assign(link, ec);
+        CHECK(!ec);
+        CHECK(entry.symlink_status(ec).type() == fs::file_type::symlink);
+        CHECK(!ec);
+        CHECK(entry.status(ec).type() == fs::file_type::regular);
+        CHECK(!ec);
+
+        REQUIRE_NOTHROW(fs::create_symlink(missing, dangling));
+        entry.assign(dangling, ec);
+        CHECK(entry.symlink_status(ec).type() == fs::file_type::symlink);
+        CHECK(!ec);
+        CHECK(entry.status(ec).type() == fs::file_type::not_found);
+        CHECK(ec);
+        CHECK(entry.file_size(ec) == static_cast<uintmax_t>(-1));
+        CHECK(ec);
+        CHECK_NOTHROW(entry.assign(file));
+        CHECK(entry.symlink_status().type() == fs::file_type::regular);
+    }
+}
+
+TEST_CASE("fs.dir.entry - update cached symlink status", "[filesystem][directory_entry][fs.dir.entry]")
+{
+    TemporaryDirectory t;
+    std::error_code ec;
+    fs::create_directory(t.path() / "directory");
+    auto entry = *fs::directory_iterator(t.path());
+    REQUIRE(entry.symlink_status().type() == fs::file_type::directory);
+    generateFile(t.path() / "file");
+
+    SECTION("refresh with error code")
+    {
+        fs::remove(entry.path());
+        generateFile(entry.path());
+        entry.refresh(ec);
+    }
+    SECTION("refresh with exceptions")
+    {
+        fs::remove(entry.path());
+        generateFile(entry.path());
+        entry.refresh();
+    }
+    SECTION("assign")
+    {
+        entry.assign(t.path() / "file", ec);
+    }
+    SECTION("replace filename")
+    {
+        entry.replace_filename("file", ec);
+    }
+    REQUIRE(!ec);
+    CHECK(entry.status().type() == fs::file_type::regular);
+    CHECK(entry.symlink_status().type() == fs::file_type::regular);
+    CHECK(entry.symlink_status(ec).type() == fs::file_type::regular);
+    CHECK(!ec);
+    CHECK(entry.symlink_status().permissions() == fs::symlink_status(entry.path()).permissions());
+}
+
+TEST_CASE("fs.dir.entry - update cached symlink and errors", "[filesystem][directory_entry][fs.dir.entry]")
+{
+    if (is_symlink_creation_supported()) {
+        TemporaryDirectory t;
+        std::error_code ec;
+        generateFile(t.path() / "file");
+        fs::create_symlink(t.path() / "file", t.path() / "link");
+        fs::directory_entry entry(t.path() / "link");
+        REQUIRE(entry.is_symlink());
+        CHECK(entry.status().type() == fs::file_type::regular);
+        CHECK_NOTHROW(entry.refresh());
+        CHECK(entry.symlink_status().type() == fs::file_type::symlink);
+        SECTION("assign a non-symlink and refresh a removed link")
+        {
+            entry.assign(t.path() / "file", ec);
+            REQUIRE(!ec);
+            CHECK(entry.symlink_status().type() == fs::file_type::regular);
+            CHECK(!entry.is_symlink());
+            entry.assign(t.path() / "link");
+            REQUIRE(entry.is_symlink());
+#if defined(GHC_OS_WINDOWS) && !defined(USE_STD_FS)
+            fs::remove(t.path() / "link");
+            CHECK_THROWS_AS(entry.refresh(), fs::filesystem_error);
+            entry.refresh(ec);
+            CHECK(ec);
+            CHECK(entry.symlink_status(ec).type() == fs::file_type::not_found);
+            CHECK(ec);
+#endif
+        }
+        SECTION("refresh a dangling link")
+        {
+            fs::remove(t.path() / "file");
+            CHECK_NOTHROW(entry.refresh());
+            CHECK(entry.symlink_status().type() == fs::file_type::symlink);
+            CHECK(entry.symlink_status(ec).type() == fs::file_type::symlink);
+            CHECK(!ec);
+            CHECK(entry.is_symlink());
+        }
+    }
+}
+
 TEST_CASE("fs.class.directory_iterator - class directory_iterator", "[filesystem][directory_iterator][fs.class.directory_iterator]")
 {
     {
