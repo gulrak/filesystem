@@ -915,7 +915,7 @@ constexpr auto operator "" _catch_sr( char const* rawChars, std::size_t size ) n
 // end catch_preprocessor.hpp
 // start catch_meta.hpp
 
-
+#include <new> // @gulrak: Minimal patch needed for some compilers
 #include <type_traits>
 
 namespace Catch {
