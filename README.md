@@ -650,6 +650,29 @@ to the expected behavior.
 
 ## Release Notes
 
+### v1.5.17 (wip)
+
+* Pull request [#218](https://github.com/gulrak/filesystem/pull/218),
+  `lexically_normal()` now returns an empty path for an empty input and no
+  longer leaves a trailing separator after a final `".."` (e.g. `"../."` and
+  `"../foo/.."` now normalize to `".."`).
+* Fix for [#215](https://github.com/gulrak/filesystem/issues/215), pull request
+  [#216](https://github.com/gulrak/filesystem/pull/216), `directory_entry` on
+  Windows no longer keeps a stale symlink status after `refresh()`, and cached
+  file size, last write time and symlink status are reset when refreshing
+  fails on all platforms.
+* `file_size()` on Windows now follows symlinks and reports the size of the
+  target instead of the link.
+* Pull request [#217](https://github.com/gulrak/filesystem/pull/217), build
+  support for AIX.
+* Pull request [#214](https://github.com/gulrak/filesystem/pull/214), added a
+  FreeBSD job on GitHub Actions to replace the retired Cirrus CI task, and
+  removed the obsolete Cirrus and Drone CI configurations.
+* Updated the macOS AppleClang CI job to macOS 26.
+* Added a missing `<new>` include to the test framework for compatibility
+  with newer compilers.
+* Added a `SECURITY.md` with the project's security policy.
+
 ### v1.5.16
 
 * Fix for [#203](https://github.com/gulrak/filesystem/issues/203), directory
