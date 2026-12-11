@@ -969,6 +969,7 @@ TEST_CASE("fs.path.query - path query", "[fielsystem][path][fs.path.query]")
 TEST_CASE("fs.path.gen - path generation", "[filesystem][path][fs.path.gen]")
 {
     // lexically_normal()
+    CHECK(fs::path().lexically_normal().empty());
     CHECK(fs::path("foo/./bar/..").lexically_normal() == "foo/");
     CHECK(fs::path("foo/.///bar/../").lexically_normal() == "foo/");
     CHECK(fs::path("/foo/../..").lexically_normal() == "/");
@@ -976,6 +977,9 @@ TEST_CASE("fs.path.gen - path generation", "[filesystem][path][fs.path.gen]")
     CHECK(fs::path("ab/cd/ef/../../qw").lexically_normal() == "ab/qw");
     CHECK(fs::path("a/b/../../../c").lexically_normal() == "../c");
     CHECK(fs::path("../").lexically_normal() == "..");
+    CHECK(fs::path("../.").lexically_normal() == "..");
+    CHECK(fs::path("../foo/..").lexically_normal() == "..");
+    CHECK(fs::path("../.././").lexically_normal() == "../..");
     CHECK(fs::path("./../foo/../bar").lexically_normal() == "../bar");
     CHECK(fs::path("./../foo/../../bar").lexically_normal() == "../../bar");
     CHECK(fs::path("../../foo/../bar").lexically_normal() == "../../bar");

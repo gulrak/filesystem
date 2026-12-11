@@ -3302,6 +3302,9 @@ GHC_INLINE bool path::is_relative() const
 // [fs.path.gen] generation
 GHC_INLINE path path::lexically_normal() const
 {
+    if (empty()) {
+        return path();
+    }
     path dest;
     bool lastDotDot = false;
     for (string_type s : *this) {
@@ -3340,6 +3343,13 @@ GHC_INLINE path path::lexically_normal() const
     }
     if (dest.empty()) {
         dest = ".";
+    }
+    else if (dest._path.back() == preferred_separator) {
+        // Removing a dot or a filename/dot-dot pair can leave a trailing separator.
+        auto last = --dest.end();
+        if (last->empty() && last != dest.begin() && *--last == "..") {
+            dest._path.pop_back();
+        }
     }
     return dest;
 }
@@ -5188,8 +5198,11 @@ GHC_INLINE path weakly_canonical(const path& p)
 
 GHC_INLINE path weakly_canonical(const path& p, std::error_code& ec) noexcept
 {
-    path result;
     ec.clear();
+    if (p.empty()) {
+        return path(".");
+    }
+    path result;
     bool scan = true;
     for (auto pe : p) {
         if (scan) {
