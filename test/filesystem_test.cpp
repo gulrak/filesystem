@@ -2872,6 +2872,34 @@ TEST_CASE("fs.op.relative - relative", "[filesystem][operations][fs.op.relative]
     CHECK(!ec);
 }
 
+TEST_CASE("Relative paths preserve canonicalization errors", "[filesystem][operations][fs.op.relative][fs.op.proximate]")
+{
+    TemporaryDirectory t;
+    const auto base = t.path();
+    const auto invalid = base / std::string(1024, 'x');
+    std::error_code lookupError;
+    const auto canonical = fs::weakly_canonical(invalid, lookupError);
+#ifndef GHC_OS_WINDOWS
+    REQUIRE(lookupError);
+#endif
+    if (lookupError) {
+        CHECK(canonical.empty());
+        std::error_code ec;
+        CHECK(fs::relative(base, invalid, ec).empty());
+        CHECK(ec == lookupError);
+        CHECK(fs::relative(invalid, base, ec).empty());
+        CHECK(ec == lookupError);
+        CHECK(fs::relative(invalid, ec).empty());
+        CHECK(ec == lookupError);
+        CHECK(fs::proximate(base, invalid, ec).empty());
+        CHECK(ec == lookupError);
+        CHECK(fs::proximate(invalid, base, ec).empty());
+        CHECK(ec == lookupError);
+        CHECK(fs::proximate(invalid, ec).empty());
+        CHECK(ec == lookupError);
+    }
+}
+
 TEST_CASE("fs.op.remove - remove", "[filesystem][operations][fs.op.remove]")
 {
     TemporaryDirectory t(TempOpt::change_path);

@@ -4845,7 +4845,12 @@ GHC_INLINE path proximate(const path& p, const path& base)
 
 GHC_INLINE path proximate(const path& p, const path& base, std::error_code& ec)
 {
-    return weakly_canonical(p, ec).lexically_proximate(weakly_canonical(base, ec));
+    const auto canonicalPath = weakly_canonical(p, ec);
+    if (ec) {
+        return path();
+    }
+    const auto canonicalBase = weakly_canonical(base, ec);
+    return ec ? path() : canonicalPath.lexically_proximate(canonicalBase);
 }
 
 #ifdef GHC_WITH_EXCEPTIONS
@@ -4873,7 +4878,8 @@ GHC_INLINE path read_symlink(const path& p, std::error_code& ec)
 
 GHC_INLINE path relative(const path& p, std::error_code& ec)
 {
-    return relative(p, current_path(ec), ec);
+    const auto base = current_path(ec);
+    return ec ? path() : relative(p, base, ec);
 }
 
 #ifdef GHC_WITH_EXCEPTIONS
@@ -4885,7 +4891,12 @@ GHC_INLINE path relative(const path& p, const path& base)
 
 GHC_INLINE path relative(const path& p, const path& base, std::error_code& ec)
 {
-    return weakly_canonical(p, ec).lexically_relative(weakly_canonical(base, ec));
+    const auto canonicalPath = weakly_canonical(p, ec);
+    if (ec) {
+        return path();
+    }
+    const auto canonicalBase = weakly_canonical(base, ec);
+    return ec ? path() : canonicalPath.lexically_relative(canonicalBase);
 }
 
 #ifdef GHC_WITH_EXCEPTIONS
