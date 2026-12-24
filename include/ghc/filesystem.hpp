@@ -3634,7 +3634,7 @@ template <class charT, class traits>
 inline std::basic_istream<charT, traits>& operator>>(std::basic_istream<charT, traits>& is, path& p)
 {
     std::basic_string<charT, traits> tmp;
-    charT c;
+    charT c = charT();
     is >> c;
     if (c == '"') {
         auto sf = is.flags();
@@ -3662,8 +3662,11 @@ inline std::basic_istream<charT, traits>& operator>>(std::basic_istream<charT, t
         p = path(tmp);
     }
     else {
-        is >> tmp;
-        p = path(static_cast<charT>(c) + tmp);
+        if (is) {
+            is.unget();
+            is >> tmp;
+        }
+        p = path(tmp);
     }
     return is;
 }

@@ -1223,6 +1223,31 @@ TEST_CASE("fs.path.io - path inserter and extractor", "[filesystem][path][fs.pat
         is >> p;
         CHECK(p == fs::path("/root/foo"));
     }
+    {
+        std::istringstream is("a foo / . \"b c\" d");
+        std::vector<fs::path> paths;
+        fs::path p;
+        while (is >> p) {
+            paths.push_back(p);
+        }
+        CHECK(is.eof());
+        CHECK(paths == std::vector<fs::path>({"a", "foo", "/", ".", "b c", "d"}));
+    }
+    {
+        std::istringstream is(".");
+        fs::path p;
+        is >> p;
+        CHECK(!is.fail());
+        CHECK(p == fs::path("."));
+    }
+    {
+        std::istringstream is("");
+        fs::path p;
+        is >> p;
+        CHECK(is.fail());
+        CHECK(is.eof());
+        CHECK(p.empty());
+    }
 }
 
 TEST_CASE("fs.path.factory - path factory functions", "[filesystem][path][fs.path.factory]")
